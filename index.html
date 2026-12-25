@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>เหมียวดำเก็บดาวสระบัว (Chibi Neko Star Pond)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-night: #0c1222;
+      --card-bg: rgba(18, 25, 46, 0.78);
+      --gold: #ffd95c;
+      --gold-deep: #f59e0b;
+      --pink: #f4a4b4;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: rgba(255, 217, 92, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-night);
+      color: var(--text);
+      font-family: 'Mitr', 'Fredoka', sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 35%, rgba(16, 24, 48, 0.25), rgba(8, 12, 24, 0.72));
+      backdrop-filter: blur(3px);
+      transition: opacity 0.28s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: min(520px, 94vw);
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 26px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      animation: floatIn 0.35s ease;
+    }
+
+    @keyframes floatIn {
+      from { transform: translateY(14px) scale(0.97); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .title-th {
+      font-size: clamp(1.55rem, 4.6vw, 2.25rem);
+      font-weight: 600;
+      margin: 0;
+      background: linear-gradient(180deg, #fff7c2 0%, #ffd24c 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(245, 158, 11, 0.38));
+      line-height: 1.25;
+    }
+
+    .title-en {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.9rem, 2.4vw, 1.08rem);
+      letter-spacing: 0.08em;
+      color: #f9cbd6;
+      margin: 4px 0 14px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+
+    .btn {
+      font-family: 'Mitr', 'Fredoka', sans-serif;
+      border: none;
+      border-radius: 16px;
+      padding: 11px 22px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: #1a1625;
+      background: linear-gradient(180deg, #ffe785 0%, #ffbe3b 100%);
+      box-shadow: 0 5px 0 #b86c08, 0 10px 22px rgba(255, 190, 59, 0.32);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b86c08, 0 4px 10px rgba(255, 190, 59, 0.25);
+    }
+
+    .btn-secondary {
+      color: var(--text);
+      background: linear-gradient(180deg, #334168 0%, #1f2a48 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 0 #10172a, 0 8px 16px rgba(0, 0, 0, 0.3);
+    }
+    .btn-secondary:active {
+      box-shadow: 0 1px 0 #10172a;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .level-btn {
+      font-family: 'Fredoka', 'Mitr', sans-serif;
+      background: rgba(34, 46, 78, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 4px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .level-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .level-btn.active {
+      background: linear-gradient(180deg, rgba(255, 217, 92, 0.28), rgba(245, 158, 11, 0.2));
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(255, 217, 92, 0.35);
+    }
+    .level-btn .num { font-size: 1.15rem; font-weight: 700; color: var(--gold); }
+    .level-btn .tag { font-size: 0.65rem; color: #dbeafe; white-space: nowrap; }
+
+    /* Top HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      z-index: 15;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    #hud.hidden { display: none; }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(14, 21, 40, 0.78);
+      border: 1.5px solid rgba(255, 217, 92, 0.32);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-btn {
+      font-family: 'Mitr', sans-serif;
+      background: rgba(20, 29, 54, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .hud-btn:hover { border-color: var(--gold); }
+    .hud-btn:active { transform: scale(0.95); }
+
+    /* Mobile D-Pad */
+    #dpad {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 16;
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 56px);
+      gap: 6px;
+      opacity: 0.9;
+    }
+
+    #dpad.hidden { display: none; }
+
+    .dpad-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 224, 128, 0.45);
+      background: radial-gradient(circle at 35% 30%, rgba(56, 72, 118, 0.82), rgba(20, 28, 52, 0.86));
+      color: #ffe891;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      touch-action: none;
+    }
+    .dpad-btn:active, .dpad-btn.pressed {
+      transform: scale(0.92);
+      background: linear-gradient(180deg, rgba(255, 217, 92, 0.5), rgba(245, 158, 11, 0.45));
+      color: #1c1624;
+    }
+
+    /* Banner toast for stage clear / hit */
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(16, 23, 44, 0.92);
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 0.98rem;
+      color: #fff3b0;
+      z-index: 25;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Summary Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 217, 92, 0.25);
+      border-radius: 16px;
+      padding: 12px 6px;
+    }
+    .stat-box .label { font-size: 0.78rem; color: var(--muted); }
+    .stat-box .value {
+      font-family: 'Fredoka', 'Mitr', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: #dbeafe;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .level-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .level-btn .tag { font-size: 0.56rem; }
+      #dpad {
+        right: 50%;
+        transform: translateX(50%);
+        bottom: 12px;
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(3, 52px);
+      }
+      .dpad-btn { width: 52px; height: 52px; }
+      .pill { font-size: 0.8rem; padding: 5px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <div class="pill" id="hudLevel">🪷 ด่าน 1/5</div>
+      <div class="pill" id="hudStars">⭐ 0/0</div>
+      <div class="pill" id="hudTime">⏱ 00:00</div>
+      <div class="pill" id="hudScore">✨ 0</div>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn" id="btnSoundHud">🔊 เสียง</button>
+      <button class="hud-btn" id="btnRestartHud">↻ เริ่มใหม่</button>
+      <button class="hud-btn" id="btnHomeHud">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+
+  <!-- Toast message -->
+  <div id="toast">✨ ยินดีต้อนรับสู่สระบัวกลางคืน</div>
+
+  <!-- Mobile D-Pad -->
+  <div id="dpad" class="hidden" aria-label="ปุ่มควบคุมทิศทาง">
+    <div></div>
+    <button class="dpad-btn" data-dir="up" aria-label="ขึ้น">▲</button>
+    <div></div>
+    <button class="dpad-btn" data-dir="left" aria-label="ซ้าย">◀</button>
+    <div style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;opacity:0.6;">🐾</div>
+    <button class="dpad-btn" data-dir="right" aria-label="ขวา">▶</button>
+    <div></div>
+    <button class="dpad-btn" data-dir="down" aria-label="ลง">▼</button>
+    <div></div>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div id="menuOverlay" class="overlay">
+    <div class="panel">
+      <h1 class="title-th">เหมียวดำเก็บดาวสระบัว</h1>
+      <div class="title-en">CHIBI NEKO STAR POND</div>
+      <p class="subtitle">
+        ช่วยน้องเหมียวดำเดินผ่านเขาวงกตสระบัวกลางคืน หลบภูตสระน้ำที่ลาดตระเวน
+        เก็บดาวสะสมระหว่างทาง แล้วเดินไปรับ <b>ดาวผ่านด่านเรืองแสง</b>!
+      </p>
+
+      <div style="font-size:0.84rem;color:#ffe799;margin-bottom:4px;">เลือกด่าน (1 – 5)</div>
+      <div class="level-grid" id="levelSelector"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="btnStart">▶ เริ่มเกม</button>
+        <button class="btn btn-secondary" id="btnSoundMenu">🔊 เสียง: เปิด</button>
+      </div>
+
+      <div class="legend">
+        <span>⌨️ ลูกศร / WASD</span>
+        <span>⭐ ดาวสะสม (+100)</span>
+        <span>🌟 ดาวผ่านด่าน (+500)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Summary Overlay -->
+  <div id="summaryOverlay" class="overlay hidden">
+    <div class="panel">
+      <div style="font-size:2.4rem;margin-bottom:4px;">🏆🌟🐱</div>
+      <h2 class="title-th">ยินดีด้วย! ผ่านครบทั้ง 5 ด่าน</h2>
+      <div class="title-en">ALL STAR PONDS CLEARED!</div>
+      <p class="subtitle">น้องเหมียวดำรวบรวมแสงดาวแห่งสระบัวได้สำเร็จแล้ว</p>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="label">⭐ ดาวที่เก็บได้</div>
+          <div class="value" id="sumStars">0 / 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">⏱ เวลารวม</div>
+          <div class="value" id="sumTime">00:00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">✨ คะแนนรวม</div>
+          <div class="value" id="sumScore">0</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" id="btnPlayAgain">↻ เล่นอีกครั้ง</button>
+        <button class="btn btn-secondary" id="btnBackHome">🏠 กลับหน้าหลัก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // UI Elements
+      const menuOverlay = document.getElementById('menuOverlay');
+      const summaryOverlay = document.getElementById('summaryOverlay');
+      const hud = document.getElementById('hud');
+      const dpad = document.getElementById('dpad');
+      const toastEl = document.getElementById('toast');
+      const levelSelector = document.getElementById('levelSelector');
+      const btnStart = document.getElementById('btnStart');
+      const btnSoundMenu = document.getElementById('btnSoundMenu');
+      const btnSoundHud = document.getElementById('btnSoundHud');
+      const btnRestartHud = document.getElementById('btnRestartHud');
+      const btnHomeHud = document.getElementById('btnHomeHud');
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
+      const btnBackHome = document.getElementById('btnBackHome');
+
+      const hudLevel = document.getElementById('hudLevel');
+      const hudStars = document.getElementById('hudStars');
+      const hudTime = document.getElementById('hudTime');
+      const hudScore = document.getElementById('hudScore');
+
+      const sumStars = document.getElementById('sumStars');
+      const sumTime = document.getElementById('sumTime');
+      const sumScore = document.getElementById('sumScore');
+
+      // Responsive Canvas sizing
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ==============================
+      // Web Audio API Sound Synthesizer
+      // ==============================
+      const Sound = {
+        ctx: null,
+        enabled: true,
+        ensure() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        tone(freq, endFreq, dur, type = 'sine', vol = 0.12, delay = 0) {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        star() {
+          this.tone(784, 1175, 0.12, 'triangle', 0.11, 0);
+          this.tone(1046, 1568, 0.18, 'sine', 0.1, 0.06);
+        },
+        goal() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, i) => this.tone(n, n * 1.02, 0.28, 'triangle', 0.11, i * 0.07));
+        },
+        hurt() {
+          this.tone(280, 95, 0.28, 'sawtooth', 0.09, 0);
+          this.tone(180, 75, 0.3, 'triangle', 0.08, 0.04);
+        },
+        click() {
+          this.tone(620, 820, 0.07, 'sine', 0.07, 0);
+        },
+        step() {
+          this.tone(160, 210, 0.05, 'sine', 0.025, 0);
+        }
+      };
+
+      function updateSoundButtons() {
+        btnSoundMenu.textContent = Sound.enabled ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+        btnSoundHud.textContent = Sound.enabled ? '🔊 เสียง' : '🔇 ปิดเสียง';
+      }
+
+      function toggleSound() {
+        Sound.enabled = !Sound.enabled;
+        updateSoundButtons();
+        if (Sound.enabled) Sound.click();
+      }
+      btnSoundMenu.addEventListener('click', toggleSound);
+      btnSoundHud.addEventListener('click', toggleSound);
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg, duration = 2100) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+      }
+
+      // ==============================
+      // 5 Night Lotus Pond Themes & Mazes
+      // Legend:
+      // '#' = wall (deep lotus water / bushes / stones)
+      // '.' = walkable glowing lily-pad path
+      // 'P' = player start
+      // '*' = collectible star
+      // 'G' = goal star (clear stage immediately!)
+      // 'H' = horizontal patrol enemy
+      // 'V' = vertical patrol enemy
+      // ==============================
+      const LEVELS = [
+        {
+          name: 'สระพลบค่ำ',
+          tag: 'พลบค่ำ',
+          theme: {
+            skyTop: '#181430', skyBot: '#3d2842',
+            water: '#16243d', waterDeep: '#0d1629',
+            pad: '#4e7d47', padEdge: '#9ad36c', padGlow: 'rgba(255, 224, 102, 0.16)',
+            wall: '#20383a', wallTop: '#315950', lotus: '#ff9ebd',
+            firefly: '#ffe675', enemy: '#7dd3fc'
+          },
+          map: [
+            '#############',
+            '#P..*...#..G#',
+            '#.###.#.#.#.#',
+            '#...#.*...#.#',
+            '#.#.#####.#.#',
+            '#.#..H..#.*.#',
+            '#.*.#.#...#.#',
+            '#.#.#.#####.#',
+            '#...*...V...#',
+            '#############'
+          ]
+        },
+        {
+          name: 'สระจันทร์เสี้ยว',
+          tag: 'จันทร์เสี้ยว',
+          theme: {
+            skyTop: '#0b1630', skyBot: '#1d365c',
+            water: '#102646', waterDeep: '#081529',
+            pad: '#3f7665', padEdge: '#7ee3b8', padGlow: 'rgba(134, 239, 172, 0.16)',
+            wall: '#1c2f4f', wallTop: '#2e4e7a', lotus: '#fbcfe8',
+            firefly: '#a7f3d0', enemy: '#c084fc'
+          },
+          map: [
+            '###############',
+            '#P..#...*...#G#',
+            '#.#.#.#####.#.#',
+            '#.#.*.#...#...#',
+            '#.#.###.#.###.#',
+            '#...H...#..V..#',
+            '#####.#.###.#.#',
+            '#.*...#..*..#.#',
+            '#.#.#######.#.#',
+            '#...*...H...*.#',
+            '###############'
+          ]
+        },
+        {
+          name: 'สระหิ่งห้อยทอง',
+          tag: 'หิ่งห้อย',
+          theme: {
+            skyTop: '#161124', skyBot: '#30213d',
+            water: '#1a1b34', waterDeep: '#0d0e1f',
+            pad: '#697236', padEdge: '#f0df6c', padGlow: 'rgba(255, 221, 87, 0.2)',
+            wall: '#2f293d', wallTop: '#4c3f59', lotus: '#fcd34d',
+            firefly: '#ffd166', enemy: '#fb7185'
+          },
+          map: [
+            '###############',
+            '#P.*..#...#..*#',
+            '###.#.#.#.#.#.#',
+            '#...#...#...#.#',
+            '#.#####.#.###.#',
+            '#.*..H..#..*..#',
+            '#.#.###.#.#.###',
+            '#.#...V.#.#...#',
+            '#.#.###.#.#.#G#',
+            '#.*..H..*...#.#',
+            '###############'
+          ]
+        },
+        {
+          name: 'สระซากุระราตรี',
+          tag: 'ซากุระ',
+          theme: {
+            skyTop: '#211127', skyBot: '#462244',
+            water: '#241a3a', waterDeep: '#120c21',
+            pad: '#4d6f56', padEdge: '#f7a8c4', padGlow: 'rgba(249, 168, 212, 0.2)',
+            wall: '#3c2542', wallTop: '#633d63', lotus: '#f9a8d4',
+            firefly: '#fbcfe8', enemy: '#38bdf8'
+          },
+          map: [
+            '#################',
+            '#P..*...#...*..G#',
+            '#.#####.#.#####.#',
+            '#.#...#...#...#.#',
+            '#.#.#.#####.#.#.#',
+            '#...#..H..#.#.*.#',
+            '###.###.#.#.###.#',
+            '#.*..V..#...H...#',
+            '#.#####.###.###.#',
+            '#...*...#...*...#',
+            '#################'
+          ]
+        },
+        {
+          name: 'สระดาราจักร',
+          tag: 'ดาราจักร',
+          theme: {
+            skyTop: '#080c1e', skyBot: '#1d1942',
+            water: '#0e1836', waterDeep: '#060b1a',
+            pad: '#3b647d', padEdge: '#93c5fd', padGlow: 'rgba(147, 197, 253, 0.22)',
+            wall: '#1a214a', wallTop: '#313d7a', lotus: '#fde68a',
+            firefly: '#bae6fd', enemy: '#f472b6'
+          },
+          map: [
+            '#################',
+            '#P.*..#...#..*..#',
+            '#.#.#.#.#.#.###.#',
+            '#.#.#.*.#.#...#.#',
+            '#...#.###.#.#.#.#',
+            '###.#..H..#.#V#.#',
+            '#...#.###.#.#.#G#',
+            '#.#.#...*...#.#.#',
+            '#.#.#######.#.#.#',
+            '#.*..H...V..*...#',
+            '#################'
+          ]
+        }
+      ];
+
+      // Build Level Selector buttons
+      let selectedLevel = 0;
+      const levelBtns = [];
+      LEVELS.forEach((lv, idx) => {
+        const b = document.createElement('button');
+        b.className = 'level-btn' + (idx === 0 ? ' active' : '');
+        b.innerHTML = `<span class="num">${idx + 1}</span><span class="tag">${lv.tag}</span>`;
+        b.addEventListener('click', () => {
+          Sound.click();
+          selectedLevel = idx;
+          levelBtns.forEach((el, i) => el.classList.toggle('active', i === idx));
+        });
+        levelSelector.appendChild(b);
+        levelBtns.push(b);
+      });
+
+      // ==============================
+      // Game State
+      // ==============================
+      let state = 'menu'; // 'menu' | 'playing' | 'summary'
+      let currentLevelIdx = 0;
+      let totalScore = 0;
+      let totalElapsed = 0; // seconds
+      let levelStarsCollected = 0;
+      let levelStarsTotal = 0;
+      let runStarsCollected = 0;
+      let runStarsTotal = 0;
+      let stageClearDelay = 0;
+      let lastTime = performance.now();
+      let animTime = 0;
+
+      // Grid & entities
+      let mapGrid = [];
+      let rows = 0;
+      let cols = 0;
+      let tileSize = 48;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      let stars = [];
+      let enemies = [];
+      let goal = { x: 0, y: 0 };
+      let particles = [];
+      let ripples = [];
+      let fireflies = [];
+
+      // Player (Chibi Black Cat)
+      const player = {
+        x: 1, y: 1,
+        startX: 1, startY: 1,
+        dirX: 1, dirY: 0,
+        facing: 1, // 1 right, -1 left
+        speed: 3.15, // comfortable speed (tiles/sec)
+        moving: false,
+        walkPhase: 0,
+        blinkTimer: 2.2,
+        isBlinking: false,
+        invuln: 0,
+        stepSoundTimer: 0
+      };
+
+      // Input state
+      const keys = { up: false, down: false, left: false, right: false };
+
+      function clearKeys() {
+        keys.up = keys.down = keys.left = keys.right = false;
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].includes(k)) {
+          e.preventDefault();
+        }
+        if (k === 'arrowup' || k === 'w') keys.up = true;
+        if (k === 'arrowdown' || k === 's') keys.down = true;
+        if (k === 'arrowleft' || k === 'a') keys.left = true;
+        if (k === 'arrowright' || k === 'd') keys.right = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') keys.up = false;
+        if (k === 'arrowdown' || k === 's') keys.down = false;
+        if (k === 'arrowleft' || k === 'a') keys.left = false;
+        if (k === 'arrowright' || k === 'd') keys.right = false;
+      });
+
+      // Touch / Mouse D-Pad
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const press = (e) => {
+          e.preventDefault();
+          keys[dir] = true;
+          btn.classList.add('pressed');
+          Sound.ensure();
+        };
+        const release = (e) => {
+          e.preventDefault();
+          keys[dir] = false;
+          btn.classList.remove('pressed');
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+      });
+
+      // Ambient fireflies
+      function initFireflies(count = 28) {
+        fireflies = [];
+        for (let i = 0; i < count; i++) {
+          fireflies.push({
+            x: Math.random(),
+            y: Math.random(),
+            vx: (Math.random() - 0.5) * 0.025,
+            vy: (Math.random() - 0.5) * 0.02,
+            r: 1.8 + Math.random() * 2.8,
+            phase: Math.random() * Math.PI * 2,
+            speed: 1.2 + Math.random() * 1.8
+          });
+        }
+      }
+      initFireflies(34);
+
+      function spawnParticles(wx, wy, color, count = 12, speed = 1.8) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = speed * (0.4 + Math.random() * 0.9);
+          particles.push({
+            x: wx, y: wy,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+            r: 2 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function spawnRipple(wx, wy, color = 'rgba(255,235,160,0.45)') {
+        ripples.push({ x: wx, y: wy, r: 0.12, maxR: 0.85, life: 0.65, maxLife: 0.65, color });
+      }
+
+      // Compute maze layout to fit screen cleanly
+      function computeLayout() {
+        if (!rows || !cols) return;
+        const padTop = 64;
+        const padBottom = W <= 600 ? 186 : 36;
+        const padSide = 22;
+        const availW = Math.max(220, W - padSide * 2);
+        const availH = Math.max(200, H - padTop - padBottom);
+        tileSize = Math.floor(Math.min(availW / cols, availH / rows));
+        tileSize = Math.max(20, Math.min(tileSize, 68));
+        offsetX = Math.floor((W - cols * tileSize) / 2);
+        offsetY = Math.floor(padTop + (availH - rows * tileSize) / 2);
+      }
+
+      function loadLevel(idx, resetRunTotals = false) {
+        currentLevelIdx = idx;
+        if (resetRunTotals) {
+          totalScore = 0;
+          totalElapsed = 0;
+          runStarsCollected = 0;
+          runStarsTotal = LEVELS.reduce((acc, lv) => {
+            return acc + lv.map.join('').split('').filter(c => c === '*').length;
+          }, 0);
+        }
+
+        const lv = LEVELS[idx];
+        mapGrid = lv.map.map(row => row.split(''));
+        rows = mapGrid.length;
+        cols = mapGrid[0].length;
+        stars = [];
+        enemies = [];
+        particles = [];
+        ripples = [];
+        stageClearDelay = 0;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const ch = mapGrid[r][c];
+            if (ch === 'P') {
+              player.startX = c + 0.5;
+              player.startY = r + 0.5;
+              player.x = player.startX;
+              player.y = player.startY;
+              player.facing = 1;
+              player.invuln = 0.6;
+              mapGrid[r][c] = '.';
+            } else if (ch === '*') {
+              stars.push({ x: c + 0.5, y: r + 0.5, collected: false, phase: Math.random() * 6 });
+              mapGrid[r][c] = '.';
+            } else if (ch === 'G') {
+              goal = { x: c + 0.5, y: r + 0.5 };
+              mapGrid[r][c] = '.';
+            } else if (ch === 'H' || ch === 'V') {
+              enemies.push({
+                x: c + 0.5,
+                y: r + 0.5,
+                vx: ch === 'H' ? 1 : 0,
+                vy: ch === 'V' ? 1 : 0,
+                speed: 1.55 + idx * 0.14,
+                phase: Math.random() * 6
+              });
+              mapGrid[r][c] = '.';
+            }
+          }
+        }
+
+        levelStarsCollected = 0;
+        levelStarsTotal = stars.length;
+        computeLayout();
+        updateHUD();
+        showToast(`🪷 ด่าน ${idx + 1}: ${lv.name} — เก็บดาวแล้วไปรับดาวผ่านด่าน!`, 2400);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `🪷 ด่าน ${currentLevelIdx + 1}/${LEVELS.length}`;
+        hudStars.textContent = `⭐ ${levelStarsCollected}/${levelStarsTotal}`;
+        hudTime.textContent = `⏱ ${formatTime(totalElapsed)}`;
+        hudScore.textContent = `✨ ${totalScore}`;
+      }
+
+      function isWall(c, r) {
+        if (r < 0 || r >= rows || c < 0 || c >= cols) return true;
+        return mapGrid[r][c] === '#';
+      }
+
+      function canStand(x, y, radius = 0.28) {
+        const checks = [
+          [x - radius, y - radius],
+          [x + radius, y - radius],
+          [x - radius, y + radius],
+          [x + radius, y + radius]
+        ];
+        return checks.every(([cx, cy]) => !isWall(Math.floor(cx), Math.floor(cy)));
+      }
+
+      // ==============================
+      // Game Flow Controls
+      // ==============================
+      function startGame(fromLevel = selectedLevel) {
+        Sound.click();
+        state = 'playing';
+        menuOverlay.classList.add('hidden');
+        summaryOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        dpad.classList.remove('hidden');
+        clearKeys();
+        loadLevel(fromLevel, true);
+      }
+
+      function goHome() {
+        Sound.click();
+        state = 'menu';
+        clearKeys();
+        hud.classList.add('hidden');
+        dpad.classList.add('hidden');
+        summaryOverlay.classList.add('hidden');
+        menuOverlay.classList.remove('hidden');
+      }
+
+      function showSummary() {
+        state = 'summary';
+        clearKeys();
+        hud.classList.add('hidden');
+        dpad.classList.add('hidden');
+        sumStars.textContent = `${runStarsCollected} / ${runStarsTotal}`;
+        sumTime.textContent = formatTime(totalElapsed);
+        sumScore.textContent = `${totalScore}`;
+        summaryOverlay.classList.remove('hidden');
+        Sound.goal();
+      }
+
+      btnStart.addEventListener('click', () => startGame(selectedLevel));
+      btnHomeHud.addEventListener('click', goHome);
+      btnBackHome.addEventListener('click', goHome);
+      btnPlayAgain.addEventListener('click', () => startGame(0));
+      btnRestartHud.addEventListener('click', () => {
+        Sound.click();
+        loadLevel(currentLevelIdx, false);
+      });
+
+      // ==============================
+      // Chibi Black Cat Drawing (matches reference image)
+      // ==============================
+      function drawChibiCat(cx, cy, size, opts = {}) {
+        const {
+          facing = 1,
+          walkPhase = 0,
+          moving = false,
+          blinking = false,
+          time = 0,
+          invuln = 0
+        } = opts;
+
+        const blinkAlpha = invuln > 0 ? (Math.sin(time * 28) > 0 ? 0.55 : 1) : 1;
+        const bounce = moving ? Math.abs(Math.sin(walkPhase * 2)) * size * 0.14 : Math.sin(time * 2.5) * size * 0.03;
+        const tailWag = Math.sin(time * (moving ? 9 : 3.5)) * 0.28;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalAlpha = blinkAlpha;
+
+        // Ground shadow on lily pad
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(0, size * 0.44, size * 0.44, size * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(0, -bounce);
+        ctx.scale(facing, 1);
+
+        // Fluffy curled tail behind body
+        ctx.save();
+        ctx.translate(-size * 0.26, size * 0.18);
+        ctx.rotate(-0.45 + tailWag);
+        ctx.strokeStyle = '#181a24';
+        ctx.lineWidth = size * 0.22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-size * 0.45, -size * 0.05, -size * 0.36, -size * 0.42);
+        ctx.stroke();
+        // subtle fur highlight on tail
+        ctx.strokeStyle = '#333748';
+        ctx.lineWidth = size * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.12, -size * 0.06);
+        ctx.quadraticCurveTo(-size * 0.36, -size * 0.1, -size * 0.33, -size * 0.34);
+        ctx.stroke();
+        ctx.restore();
+
+        // Body (dark charcoal-black chibi blob)
+        const bodyGrad = ctx.createRadialGradient(-size * 0.08, size * 0.08, size * 0.05, 0, size * 0.2, size * 0.42);
+        bodyGrad.addColorStop(0, '#303444');
+        bodyGrad.addColorStop(1, '#141620');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, size * 0.2, size * 0.34, size * 0.27, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Little paws
+        const pawLift = moving ? Math.sin(walkPhase * 2) * size * 0.07 : 0;
+        ctx.fillStyle = '#1c1f2b';
+        ctx.beginPath();
+        ctx.ellipse(-size * 0.16, size * 0.39 + pawLift, size * 0.11, size * 0.08, 0, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.16, size * 0.39 - pawLift, size * 0.11, size * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head
+        const headGrad = ctx.createRadialGradient(-size * 0.08, -size * 0.22, size * 0.05, 0, -size * 0.08, size * 0.48);
+        headGrad.addColorStop(0, '#3e4359');
+        headGrad.addColorStop(0.55, '#202433');
+        headGrad.addColorStop(1, '#10121b');
+
+        // Cute fluffy cheek tufts (matching chibi silhouette)
+        ctx.fillStyle = '#1d202e';
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.38, -size * 0.02);
+        ctx.lineTo(-size * 0.52, size * 0.04);
+        ctx.lineTo(-size * 0.41, size * 0.14);
+        ctx.lineTo(-size * 0.47, size * 0.2);
+        ctx.lineTo(-size * 0.3, size * 0.22);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(size * 0.38, -size * 0.02);
+        ctx.lineTo(size * 0.52, size * 0.04);
+        ctx.lineTo(size * 0.41, size * 0.14);
+        ctx.lineTo(size * 0.47, size * 0.2);
+        ctx.lineTo(size * 0.3, size * 0.22);
+        ctx.fill();
+
+        // Pointed ears
+        const earPositions = [
+          { x: -size * 0.24, rot: -0.25 },
+          { x: size * 0.24, rot: 0.25 }
+        ];
+        earPositions.forEach((e) => {
+          ctx.save();
+          ctx.translate(e.x, -size * 0.32);
+          ctx.rotate(e.rot);
+          // Outer ear
+          ctx.fillStyle = '#171923';
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.16, size * 0.12);
+          ctx.lineTo(0, -size * 0.28);
+          ctx.lineTo(size * 0.16, size * 0.12);
+          ctx.closePath();
+          ctx.fill();
+          // Muted dusty pink inner ear
+          ctx.fillStyle = '#c48394';
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.08, size * 0.07);
+          ctx.lineTo(0, -size * 0.16);
+          ctx.lineTo(size * 0.08, size * 0.07);
+          ctx.closePath();
+          ctx.fill();
+          // Subtle rim highlight on ear edge
+          ctx.strokeStyle = 'rgba(255, 226, 234, 0.35)';
+          ctx.lineWidth = Math.max(1, size * 0.018);
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.11, size * 0.02);
+          ctx.lineTo(0, -size * 0.25);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Main chibi head oval
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -size * 0.06, size * 0.42, size * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft top-head moonlight rim
+        ctx.strokeStyle = 'rgba(255, 238, 196, 0.26)';
+        ctx.lineWidth = Math.max(1.2, size * 0.022);
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.07, size * 0.39, Math.PI * 1.18, Math.PI * 1.82);
+        ctx.stroke();
+
+        // Subtle rosy cheek blush
+        ctx.fillStyle = 'rgba(244, 151, 174, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(-size * 0.24, size * 0.11, size * 0.068, size * 0.036, 0, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.24, size * 0.11, size * 0.068, size * 0.036, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Forehead dark tabby spots (like reference)
+        ctx.fillStyle = '#0d0f17';
+        ctx.beginPath();
+        ctx.ellipse(0, -size * 0.31, size * 0.05, size * 0.04, 0, 0, Math.PI * 2);
+        ctx.ellipse(-size * 0.1, -size * 0.26, size * 0.036, size * 0.028, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.1, -size * 0.26, size * 0.036, size * 0.028, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2 warm brown eyebrow dots
+        ctx.fillStyle = '#7c533c';
+        ctx.beginPath();
+        ctx.ellipse(-size * 0.14, -size * 0.2, size * 0.052, size * 0.04, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.14, -size * 0.2, size * 0.052, size * 0.04, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Big glowing golden-yellow eyes
+        const eyeXs = [-size * 0.16, size * 0.16];
+        const eyeY = -size * 0.02;
+
+        if (blinking) {
+          ctx.strokeStyle = '#ffd95c';
+          ctx.lineWidth = Math.max(2, size * 0.055);
+          ctx.lineCap = 'round';
+          eyeXs.forEach((ex) => {
+            ctx.beginPath();
+            ctx.arc(ex, eyeY + size * 0.02, size * 0.1, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+          });
+        } else {
+          eyeXs.forEach((ex) => {
+            // Eye glow
+            const glow = ctx.createRadialGradient(ex, eyeY, size * 0.02, ex, eyeY, size * 0.18);
+            glow.addColorStop(0, 'rgba(255, 224, 92, 0.5)');
+            glow.addColorStop(1, 'rgba(255, 224, 92, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, size * 0.18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outer rim / sclera
+            ctx.fillStyle = '#fef3c7';
+            ctx.beginPath();
+            ctx.ellipse(ex, eyeY, size * 0.125, size * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Golden iris gradient
+            const irisGrad = ctx.createRadialGradient(ex, eyeY + size * 0.02, size * 0.01, ex, eyeY, size * 0.115);
+            irisGrad.addColorStop(0, '#fff7a8');
+            irisGrad.addColorStop(0.5, '#facc15');
+            irisGrad.addColorStop(1, '#d97706');
+            ctx.fillStyle = irisGrad;
+            ctx.beginPath();
+            ctx.ellipse(ex, eyeY, size * 0.1, size * 0.115, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pupil
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.ellipse(ex, eyeY, size * 0.048, size * 0.072, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crisp white eye highlights
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ex - size * 0.036, eyeY - size * 0.042, size * 0.032, 0, Math.PI * 2);
+            ctx.arc(ex + size * 0.032, eyeY + size * 0.038, size * 0.016, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Cute pink nose
+        ctx.fillStyle = '#f48ca3';
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.032, size * 0.09);
+        ctx.lineTo(size * 0.032, size * 0.09);
+        ctx.lineTo(0, size * 0.128);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tiny cute mouth
+        ctx.strokeStyle = '#9ca3af';
+        ctx.lineWidth = Math.max(1.2, size * 0.022);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-size * 0.032, size * 0.155, size * 0.032, 0.1, Math.PI - 0.15);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(size * 0.032, size * 0.155, size * 0.032, 0.15, Math.PI - 0.1);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Draw a glowing 5-point star (chibi cute style!)
+      function drawStarShape(x, y, outerR, innerR, rot, fill, glowColor, isGoal = false) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (glowColor) {
+          const g = ctx.createRadialGradient(0, 0, innerR * 0.2, 0, 0, outerR * 2.1);
+          g.addColorStop(0, glowColor);
+          g.addColorStop(1, 'rgba(255, 224, 102, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, outerR * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = isGoal ? '#fffbe0' : '#f59e0b';
+        ctx.lineWidth = Math.max(1.2, outerR * 0.12);
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute white highlight inside star
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(-outerR * 0.14, -outerR * 0.18, outerR * 0.16, outerR * 0.08, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Tiny chibi smiling face on the goal star
+        if (isGoal) {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.arc(-outerR * 0.18, -outerR * 0.04, outerR * 0.075, 0, Math.PI * 2);
+          ctx.arc(outerR * 0.18, -outerR * 0.04, outerR * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(-outerR * 0.28, outerR * 0.09, outerR * 0.09, outerR * 0.05, 0, 0, Math.PI * 2);
+          ctx.ellipse(outerR * 0.28, outerR * 0.09, outerR * 0.09, outerR * 0.05, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = Math.max(1.2, outerR * 0.06);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, outerR * 0.03, outerR * 0.12, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw small lotus flower
+      function drawLotus(x, y, r, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.55, r * 0.34, r * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#ffe680';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ==============================
+      // Main Menu Animated Pond Background
+      // ==============================
+      function drawMenuBackground(t) {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#14112c');
+        g.addColorStop(0.45, '#2d2344');
+        g.addColorStop(1, '#122038');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft moon glow
+        const moonX = W * 0.78;
+        const moonY = H * 0.2;
+        const mg = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 160);
+        mg.addColorStop(0, 'rgba(255, 244, 196, 0.45)');
+        mg.addColorStop(1, 'rgba(255, 244, 196, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 160, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Floating lily pads
+        for (let i = 0; i < 10; i++) {
+          const px = ((i * 173) % (W + 120)) - 60 + Math.sin(t * 0.7 + i) * 14;
+          const py = H * 0.62 + ((i * 67) % Math.max(120, H * 0.34)) + Math.cos(t * 0.9 + i) * 5;
+          const rad = 26 + (i % 4) * 12;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(1, 0.48);
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(96, 148, 84, 0.72)' : 'rgba(130, 178, 92, 0.62)';
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0.25, Math.PI * 2 - 0.25);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          if (i % 3 === 0) {
+            drawLotus(px, py - 5, 11, '#ffb3c9');
+          }
+        }
+
+        // Cute peeking chibi cat on bottom left
+        const catSize = Math.min(92, Math.max(62, W * 0.12));
+        drawChibiCat(W * 0.16, H * 0.78, catSize, {
+          facing: 1,
+          moving: false,
+          blinking: Math.sin(t * 0.9) > 0.96,
+          time: t
+        });
+
+        // Fireflies
+        drawFireflies(t, '#ffe885');
+      }
+
+      function drawFireflies(t, color) {
+        fireflies.forEach((f) => {
+          const fx = f.x * W;
+          const fy = f.y * H;
+          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * f.speed + f.phase));
+          const grad = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, f.r * 3.5);
+          grad.addColorStop(0, color);
+          grad.addColorStop(1, 'rgba(255, 232, 133, 0)');
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(fx, fy, f.r * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // ==============================
+      // Update Loop
+      // ==============================
+      function update(dt) {
+        animTime += dt;
+
+        // Move ambient fireflies
+        fireflies.forEach((f) => {
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          if (f.x < -0.05) f.x = 1.05;
+          if (f.x > 1.05) f.x = -0.05;
+          if (f.y < -0.05) f.y = 1.05;
+          if (f.y > 1.05) f.y = -0.05;
+        });
+
+        if (state !== 'playing') return;
+
+        if (stageClearDelay > 0) {
+          stageClearDelay -= dt;
+          updateEffects(dt);
+          if (stageClearDelay <= 0) {
+            if (currentLevelIdx < LEVELS.length - 1) {
+              loadLevel(currentLevelIdx + 1, false);
+            } else {
+              showSummary();
+            }
+          }
+          return;
+        }
+
+        totalElapsed += dt;
+
+        // Player blinking animation
+        player.blinkTimer -= dt;
+        if (player.blinkTimer <= 0) {
+          player.isBlinking = !player.isBlinking;
+          player.blinkTimer = player.isBlinking ? 0.14 : 2.1 + Math.random() * 2.2;
+        }
+        if (player.invuln > 0) player.invuln -= dt;
+
+        // Player movement
+        let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+        player.moving = dx !== 0 || dy !== 0;
+
+        if (player.moving) {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+          if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+
+          const step = player.speed * dt;
+          const nx = player.x + dx * step;
+          if (canStand(nx, player.y, 0.27)) player.x = nx;
+          const ny = player.y + dy * step;
+          if (canStand(player.x, ny, 0.27)) player.y = ny;
+
+          player.walkPhase += dt * 7.5;
+          player.stepSoundTimer -= dt;
+          if (player.stepSoundTimer <= 0) {
+            player.stepSoundTimer = 0.28;
+            spawnRipple(player.x, player.y + 0.18, 'rgba(255,235,160,0.32)');
+            Sound.step();
+          }
+        }
+
+        // Collect normal stars
+        stars.forEach((s) => {
+          if (!s.collected && Math.hypot(player.x - s.x, player.y - s.y) < 0.56) {
+            s.collected = true;
+            levelStarsCollected++;
+            runStarsCollected++;
+            totalScore += 100;
+            Sound.star();
+            spawnParticles(s.x, s.y, '#ffe066', 14, 2.3);
+            spawnRipple(s.x, s.y, 'rgba(255, 224, 102, 0.65)');
+            updateHUD();
+          }
+        });
+
+        // Reach Goal Star -> clear stage immediately!
+        if (Math.hypot(player.x - goal.x, player.y - goal.y) < 0.62) {
+          totalScore += 500;
+          Sound.goal();
+          spawnParticles(goal.x, goal.y, '#fff3a1', 28, 3.2);
+          spawnRipple(goal.x, goal.y, 'rgba(255, 243, 161, 0.9)');
+          showToast(
+            currentLevelIdx < LEVELS.length - 1
+              ? `🌟 ผ่านด่าน ${currentLevelIdx + 1}! +500 คะแนน`
+              : `🏆 เยี่ยมมาก! ผ่านด่านสุดท้ายแล้ว!`,
+            1200
+          );
+          updateHUD();
+          stageClearDelay = 0.95;
+          return;
+        }
+
+        // Update patrol enemies
+        enemies.forEach((en) => {
+          const nextX = en.x + en.vx * en.speed * dt;
+          const nextY = en.y + en.vy * en.speed * dt;
+          if (!canStand(nextX, nextY, 0.26)) {
+            en.vx = -en.vx;
+            en.vy = -en.vy;
+          } else {
+            en.x = nextX;
+            en.y = nextY;
+          }
+
+          if (player.invuln <= 0 && Math.hypot(player.x - en.x, player.y - en.y) < 0.48) {
+            Sound.hurt();
+            spawnParticles(player.x, player.y, '#ff8fab', 16, 2.4);
+            player.x = player.startX;
+            player.y = player.startY;
+            player.invuln = 1.6;
+            showToast('💦 โดนภูตสระน้ำ! กลับไปจุดเริ่มต้น', 1400);
+          }
+        });
+
+        updateEffects(dt);
+        updateHUD();
+      }
+
+      function updateEffects(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.life -= dt;
+          rp.r += (rp.maxR - rp.r) * dt * 5;
+          if (rp.life <= 0) ripples.splice(i, 1);
+        }
+      }
+
+      // ==============================
+      // Render Loop
+      // ==============================
+      function render() {
+        if (state === 'menu') {
+          drawMenuBackground(animTime);
+          return;
+        }
+
+        const lv = LEVELS[currentLevelIdx];
+        const th = lv.theme;
+
+        // Sky / Night Pond backdrop
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, th.skyTop);
+        bg.addColorStop(1, th.skyBot);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Maze frame water
+        const mapW = cols * tileSize;
+        const mapH = rows * tileSize;
+        ctx.fillStyle = th.waterDeep;
+        ctx.beginPath();
+        ctx.roundRect(offsetX - 10, offsetY - 10, mapW + 20, mapH + 20, 20);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 224, 128, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Tiles
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = offsetX + c * tileSize;
+            const y = offsetY + r * tileSize;
+            if (mapGrid[r][c] === '#') {
+              // Deep pond wall with layered mossy bevel & lotus decoration
+              ctx.fillStyle = th.wall;
+              ctx.fillRect(x, y, tileSize, tileSize);
+
+              const wallGrad = ctx.createLinearGradient(x, y, x, y + tileSize);
+              wallGrad.addColorStop(0, th.wallTop);
+              wallGrad.addColorStop(1, th.wall);
+              ctx.fillStyle = wallGrad;
+              ctx.beginPath();
+              ctx.roundRect(x + 2, y + 2, tileSize - 4, tileSize - 7, 10);
+              ctx.fill();
+
+              // Soft moonlit rim on top edge of wall
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.roundRect(x + 3, y + 3, tileSize - 6, tileSize - 10, 9);
+              ctx.stroke();
+
+              if ((r * 7 + c * 13) % 9 === 0) {
+                drawLotus(x + tileSize * 0.5, y + tileSize * 0.5, tileSize * 0.22, th.lotus);
+              } else if ((r * 11 + c * 5) % 14 === 0) {
+                // Tiny glowing bud
+                ctx.fillStyle = th.firefly;
+                ctx.globalAlpha = 0.6;
+                ctx.beginPath();
+                ctx.arc(x + tileSize * 0.5, y + tileSize * 0.45, tileSize * 0.06, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+              }
+            } else {
+              // Walkable pond path with shimmering water & detailed lily pad
+              ctx.fillStyle = th.water;
+              ctx.fillRect(x, y, tileSize, tileSize);
+
+              // Subtle animated water shimmer
+              const shimmer = Math.sin(animTime * 1.8 + r * 0.9 + c * 1.3);
+              if (shimmer > 0.35) {
+                ctx.fillStyle = 'rgba(255, 245, 200, 0.06)';
+                ctx.beginPath();
+                ctx.ellipse(x + tileSize * 0.5, y + tileSize * 0.5, tileSize * 0.32, tileSize * 0.12, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              const padR = tileSize * 0.37;
+              ctx.fillStyle = th.padGlow;
+              ctx.beginPath();
+              ctx.arc(x + tileSize * 0.5, y + tileSize * 0.5, padR * 1.22, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.save();
+              ctx.translate(x + tileSize * 0.5, y + tileSize * 0.5);
+              ctx.rotate(((r + c) % 4) * 0.8);
+
+              // Lily pad shadow
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+              ctx.beginPath();
+              ctx.arc(0, 2.5, padR, 0.28, Math.PI * 2 - 0.28);
+              ctx.lineTo(0, 2.5);
+              ctx.closePath();
+              ctx.fill();
+
+              // Lily pad radial gradient
+              const padGrad = ctx.createRadialGradient(-padR * 0.25, -padR * 0.25, padR * 0.08, 0, 0, padR);
+              padGrad.addColorStop(0, th.padEdge);
+              padGrad.addColorStop(0.7, th.pad);
+              padGrad.addColorStop(1, '#264631');
+              ctx.fillStyle = padGrad;
+              ctx.beginPath();
+              ctx.arc(0, 0, padR, 0.28, Math.PI * 2 - 0.28);
+              ctx.lineTo(0, 0);
+              ctx.closePath();
+              ctx.fill();
+
+              // Delicate leaf veins
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+              ctx.lineWidth = 1;
+              for (let v = 0; v < 4; v++) {
+                const va = 0.9 + v * 1.25;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(va) * padR * 0.78, Math.sin(va) * padR * 0.78);
+                ctx.stroke();
+              }
+
+              // Dewdrop sparkle on pad
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+              ctx.beginPath();
+              ctx.arc(-padR * 0.35, -padR * 0.2, Math.max(1.2, padR * 0.08), 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = th.padEdge;
+              ctx.lineWidth = 1.2;
+              ctx.globalAlpha = 0.75;
+              ctx.beginPath();
+              ctx.arc(0, 0, padR, 0.28, Math.PI * 2 - 0.28);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+
+        // Ripples
+        ripples.forEach((rp) => {
+          const rx = offsetX + rp.x * tileSize;
+          const ry = offsetY + rp.y * tileSize;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+          ctx.strokeStyle = rp.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rp.r * tileSize, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Collectible stars
+        stars.forEach((s) => {
+          if (s.collected) return;
+          const sx = offsetX + s.x * tileSize;
+          const sy = offsetY + s.y * tileSize + Math.sin(animTime * 3.5 + s.phase) * 3;
+          drawStarShape(sx, sy, tileSize * 0.25, tileSize * 0.12, Math.sin(animTime * 1.4 + s.phase) * 0.25, '#ffe66d', 'rgba(255, 224, 102, 0.65)', false);
+        });
+
+        // Goal Star (big glowing chibi beacon)
+        const gx = offsetX + goal.x * tileSize;
+        const gy = offsetY + goal.y * tileSize + Math.sin(animTime * 3) * 4;
+        const pulse = 1 + Math.sin(animTime * 5) * 0.11;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 240, 140, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(gx, gy, tileSize * 0.44 * pulse, animTime * 0.8, animTime * 0.8 + Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        drawStarShape(gx, gy, tileSize * 0.36 * pulse, tileSize * 0.18 * pulse, Math.sin(animTime * 1.2) * 0.16, '#fff6a6', 'rgba(255, 232, 110, 0.95)', true);
+
+        // Patrol Enemies (cute chibi pond spirits / wisps)
+        enemies.forEach((en) => {
+          const ex = offsetX + en.x * tileSize;
+          const ey = offsetY + en.y * tileSize + Math.sin(animTime * 5 + en.phase) * 3.5;
+          const er = tileSize * 0.3;
+
+          const eg = ctx.createRadialGradient(ex, ey, er * 0.2, ex, ey, er * 1.9);
+          eg.addColorStop(0, th.enemy);
+          eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.arc(ex, ey, er * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cute floating ghost tail wave
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.fillStyle = th.enemy;
+          ctx.beginPath();
+          ctx.arc(0, -er * 0.08, er * 0.95, Math.PI, 0, false);
+          ctx.lineTo(er * 0.95, er * 0.72);
+          ctx.quadraticCurveTo(er * 0.48, er * 0.48, 0, er * 0.76);
+          ctx.quadraticCurveTo(-er * 0.48, er * 0.48, -er * 0.95, er * 0.72);
+          ctx.closePath();
+          ctx.fill();
+
+          // Soft top highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(-er * 0.28, -er * 0.48, er * 0.34, er * 0.18, -0.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Chibi eyes with sparkles
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-er * 0.32, -er * 0.06, er * 0.19, 0, Math.PI * 2);
+          ctx.arc(er * 0.32, -er * 0.06, er * 0.19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-er * 0.37, -er * 0.12, er * 0.075, 0, Math.PI * 2);
+          ctx.arc(er * 0.27, -er * 0.12, er * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cute rosy blush cheeks
+          ctx.fillStyle = 'rgba(255, 138, 165, 0.6)';
+          ctx.beginPath();
+          ctx.ellipse(-er * 0.52, er * 0.16, er * 0.18, er * 0.1, 0, 0, Math.PI * 2);
+          ctx.ellipse(er * 0.52, er * 0.16, er * 0.18, er * 0.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tiny 'w' mischievous mouth
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = Math.max(1.2, er * 0.09);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(-er * 0.1, er * 0.14, er * 0.1, 0, Math.PI);
+          ctx.arc(er * 0.1, er * 0.14, er * 0.1, 0, Math.PI);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Player (Chibi Black Cat)
+        const px = offsetX + player.x * tileSize;
+        const py = offsetY + player.y * tileSize;
+        drawChibiCat(px, py, tileSize * 0.88, {
+          facing: player.facing,
+          walkPhase: player.walkPhase,
+          moving: player.moving,
+          blinking: player.isBlinking,
+          time: animTime,
+          invuln: player.invuln
+        });
+
+        // Sparkle particles
+        particles.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(offsetX + p.x * tileSize, offsetY + p.y * tileSize, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Ambient fireflies overlay
+        drawFireflies(animTime, th.firefly);
+      }
+
+      // Main RAF loop
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        resize();
+        computeLayout();
+      });
+
+      window.onload = () => {
+        updateSoundButtons();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
